@@ -147,6 +147,28 @@ footer .logo{width:40px;height:40px}
 .bi-wa{stroke:var(--n3);filter:drop-shadow(0 0 3px var(--n3))}
 .bi-em{stroke:var(--n2);filter:drop-shadow(0 0 3px var(--n2))}
 .btn.ct:hover .bi{filter:drop-shadow(0 0 6px currentColor)}
+#tx{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:var(--bg);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s ease,visibility 0s linear .2s}
+#tx.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .2s ease}
+.txin{display:grid;justify-items:center;gap:1.2rem}
+.txsvg{width:min(46vw,210px);height:auto;overflow:visible;fill:none;stroke-linecap:square;stroke-linejoin:miter}
+.gum path{stroke:var(--n2);stroke-width:5;filter:drop-shadow(0 0 4px var(--n2))}
+.tth{stroke:var(--n1);stroke-width:5;filter:drop-shadow(0 0 5px var(--n1))}
+.frc path,.frc circle{stroke:var(--n3);stroke-width:6;filter:drop-shadow(0 0 5px var(--n3))}
+.frc circle{fill:var(--bg)}
+.spk{fill:var(--n1);opacity:0;transform-box:fill-box;transform-origin:center;filter:drop-shadow(0 0 4px var(--n1))}
+.pull{transform-box:view-box;transform-origin:100px 140px}
+.txbar{width:min(60vw,260px);height:14px;border:3px solid var(--line);background:var(--surface);box-shadow:5px 5px 0 var(--n2)}
+.txbar i{display:block;height:100%;width:0;background:var(--accent)}
+#tx.play .pull{animation:txpull .78s cubic-bezier(.45,0,.2,1) both}
+#tx.play .gum{animation:txgum .78s ease both}
+#tx.play .spk{animation:txspk .78s ease both}
+#tx.play .s2{animation-delay:.05s}
+#tx.play .txbar i{animation:txbar .78s cubic-bezier(.4,0,.2,1) both}
+@keyframes txpull{0%{transform:translateY(0) rotate(0)}18%{transform:translateY(0) rotate(-7deg)}34%{transform:translateY(0) rotate(7deg)}48%{transform:translateY(-2px) rotate(-4deg)}58%{transform:translateY(-4px) rotate(0)}100%{transform:translateY(-46px) rotate(0)}}
+@keyframes txgum{0%,52%{transform:translateY(0)}60%{transform:translateY(2px)}70%,100%{transform:translateY(0)}}
+@keyframes txspk{0%,58%{opacity:0;transform:scale(.3)}68%{opacity:1;transform:scale(1.2)}100%{opacity:0;transform:scale(.8)}}
+@keyframes txbar{from{width:0}to{width:100%}}
+@media(prefers-reduced-motion:reduce){#tx{display:none}}
 .gal{display:grid;gap:.6rem;margin:1rem 0}.gal figure{margin:0}.gal img{height:auto;border:3px solid var(--line)}.gal figcaption{font-size:.8rem;color:var(--mute);margin-top:.25rem}
 .empty{border:2px dashed var(--line);padding:1rem;color:var(--mute)}
 </style>
@@ -193,6 +215,15 @@ footer .logo{width:40px;height:40px}
 
 <dialog id="dlg" aria-labelledby="dt"><button class="chip x" id="close" aria-label="Tutup">Tutup</button>
 <h3 id="dt"></h3><p class="mute" id="dm"></p><div id="db"></div><p id="dd"></p></dialog>
+<div id="tx" aria-hidden="true"><div class="txin">
+<svg class="txsvg" viewBox="0 -30 200 210">
+<g class="gum"><path d="M18 150 C50 132 80 146 100 138 C120 146 150 132 182 150"/><path d="M18 162 C60 150 140 150 182 162"/></g>
+<g class="pull">
+<path class="tth" d="M100 92c-6-5-18-4-21 6-2 8 3 14 4 22 1 8 3 20 8 20 5 0 4-14 9-14s4 14 9 14c5 0 7-12 8-20 1-8 6-14 4-22-3-10-15-11-21-6z"/>
+<g class="frc"><path d="M73 108 C68 94 74 84 84 74 L119 22 L123 -14"/><path d="M127 108 C132 94 126 84 116 74 L81 22 L77 -14"/><circle cx="100" cy="48" r="5"/></g>
+</g>
+<path class="spk" d="M146 70l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/><path class="spk s2" d="M52 64l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>
+</svg><div class="txbar"><i></i></div></div></div>
 <div id="toast" role="status"></div>
 
 <script src="config.js"></script>
@@ -238,7 +269,13 @@ $("#close").onclick=function(){$("#dlg").close()};
 $("#dlg").addEventListener("click",function(e){if(e.target==this)this.close()});
 $("#q").oninput=render;
 function route(){var h=(location.hash||"#home").slice(1);if(!document.getElementById(h)||!document.querySelector("#"+h+".view"))h="home";document.querySelectorAll(".view").forEach(function(v){v.classList.toggle("on",v.id==h)});document.querySelectorAll("nav a").forEach(function(a){if(a.getAttribute("href")=="#"+h)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});window.scrollTo(0,0)}
-window.addEventListener("hashchange",route);
+var TXT=null;
+function go(){var tx=$("#tx"),rm=false;try{rm=matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){}
+ if(rm||!tx){route();return}
+ clearTimeout(TXT&&TXT[0]);clearTimeout(TXT&&TXT[1]);clearTimeout(TXT&&TXT[2]);
+ tx.classList.remove("play");void tx.offsetWidth;tx.classList.add("on","play");
+ TXT=[setTimeout(route,420),setTimeout(function(){tx.classList.remove("on")},800),setTimeout(function(){tx.classList.remove("play")},1050)]}
+window.addEventListener("hashchange",go);
 function toast(m){var t=$("#toast");t.textContent=m;t.style.display="block";setTimeout(function(){t.style.display="none"},2200)}
 $("#dl").onclick=function(e){if(!this.getAttribute("href")){e.preventDefault();toast(L=="en"?"CV PDF is not available yet":"File CV PDF belum tersedia")}};
 function themeUI(){var lt=document.documentElement.dataset.theme==="light",b=$("#theme");b.setAttribute("aria-label",L=="en"?(lt?"Switch to dark mode":"Switch to light mode"):(lt?"Ganti ke mode malam":"Ganti ke mode siang"));b.title=b.getAttribute("aria-label")}
