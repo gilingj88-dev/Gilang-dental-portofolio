@@ -13,6 +13,7 @@ input,select,textarea{width:100%;background:var(--s);color:var(--ink);border:2px
 input[type=checkbox]{width:auto}label{display:block;font-size:.75rem;text-transform:uppercase;font-weight:700;margin:.6rem 0 .2rem}
 .row{border:2px solid var(--ink);background:var(--s);padding:.7rem;margin:.6rem 0;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
 .row>*{flex:0 1 auto}.row .g{flex:1 1 200px}.mute{color:var(--mute);font-size:.8rem}.box{border:2px dashed var(--ink);padding:1rem}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}@media(max-width:600px){.g2{grid-template-columns:1fr}}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.6rem}
 img.th{width:84px;height:84px;object-fit:cover;border:2px solid var(--ink)}.thw{position:relative;display:inline-block;margin:.2rem}
 #toast{position:fixed;left:50%;bottom:1rem;transform:translateX(-50%);padding:.6rem 1rem;background:var(--a);color:#000;font-weight:700;display:none;z-index:9;border:2px solid #000}
@@ -43,9 +44,9 @@ async function start(){
 function login(){app.innerHTML=`<div class="box" style="max-width:420px;margin:3rem auto"><h1>Admin Login</h1><form id="lf"><label>Email<input name="e" type="email" required autocomplete="username"></label><label>Password<input name="p" type="password" required autocomplete="current-password"></label><p><button class="b p">Masuk</button> <button type="button" id="fg">Lupa password</button></p></form></div>`;
  $('#lf').onsubmit=ev=>{ev.preventDefault();run(async()=>{const f=new FormData(ev.target);await q(sb.auth.signInWithPassword({email:f.get('e'),password:f.get('p')}));start()})};
  $('#fg').onclick=()=>run(async()=>{const e=$('#lf').e.value;if(!e)return toast('Isi email dulu',1);await q(sb.auth.resetPasswordForEmail(e,{redirectTo:location.href}));toast('Tautan reset dikirim jika email terdaftar')})}
-function shell(){app.innerHTML=`<header><h1>Admin</h1>${[['profil','Profil'],['kategori','Kategori'],['kasus','Kasus'],['media','Media']].map(t=>`<button class="tab" data-tab="${t[0]}">${t[1]}</button>`).join('')}<a class="b" href="../" style="margin-left:auto;text-decoration:none">Lihat web</a><button id="lo">Keluar</button></header><main id="main"></main>`;
+function shell(){app.innerHTML=`<header><h1>Admin</h1>${[['profil','Profil'],['kategori','Kategori'],['kasus','Kasus'],['cv','CV'],['media','Media']].map(t=>`<button class="tab" data-tab="${t[0]}">${t[1]}</button>`).join('')}<a class="b" href="../" style="margin-left:auto;text-decoration:none">Lihat web</a><button id="lo">Keluar</button></header><main id="main"></main>`;
  document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;editing=null;show()});$('#lo').onclick=()=>sb.auth.signOut();show()}
-function show(){$('#main').onclick=null;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));run({profil:tProfil,kategori:tKat,kasus:tKasus,media:tMedia}[tab])}
+function show(){$('#main').onclick=null;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));run({profil:tProfil,kategori:tKat,kasus:tKasus,cv:tCV,media:tMedia}[tab])}
 
 // ---- upload: validasi, kompres, hapus metadata (EXIF/GPS) lewat canvas ----
 async function upload(file,folder){
@@ -121,9 +122,30 @@ async function formKasus(){const cats=await q(sb.from('dental_categories').selec
     await q(sb.from('case_media').insert({case_id:id,media_id:m.id,role}));if(role==='cover')await q(sb.from('clinical_cases').update({cover_media_id:m.id}).eq('id',id))}
   toast('Kasus tersimpan');editing=null;tKasus()})}}
 
+// ---- CV ----
+const lines=s=>String(s||'').split('\n').map(x=>x.trim()).filter(Boolean);
+async function tCV(){const [secs,set]=await Promise.all([q(sb.from('cv_sections').select('*,cv_entries(*)').order('sort_order')),q(sb.from('site_settings').select('value').eq('key','cv_pdf').maybeSingle())]);
+ const pdf=(set&&set.value)||{};
+ const inp=(o,k,l,ta)=>`<label>${l}${ta?`<textarea data-k="${k}" rows="${ta}">${esc(Array.isArray(o[k])?o[k].join('\n'):o[k])}</textarea>`:`<input data-k="${k}" value="${esc(o[k])}">`}</label>`;
+ const ent=e=>`<div class="row" data-ent="${e.id}" style="display:block"><div class="g2">${inp(e,'title_id','Judul (ID)')}${inp(e,'title_en','Title (EN)')}${inp(e,'meta_id','Keterangan/tahun (ID)')}${inp(e,'meta_en','Meta/year (EN)')}</div><div class="g2">${inp(e,'body_id','Isi (ID)',3)}${inp(e,'body_en','Body (EN)',3)}${inp(e,'bullets_id','Poin (ID), satu per baris',3)}${inp(e,'bullets_en','Bullets (EN), one per line',3)}</div><p><label style="display:inline">Urutan <input data-k="sort_order" type="number" value="${e.sort_order}" style="width:70px"></label> <button class="b p" data-act="se">Simpan entri</button> <button class="b d" data-act="de">Hapus entri</button></p></div>`;
+ $('#main').innerHTML=`<h2>CV PDF</h2><p class="mute">Diunduh pengunjung lewat tombol "Unduh CV". Maksimal 10 MB.</p><div class="grid2">${['id','en'].map(l=>`<div class="row" style="display:block"><b>${l==='id'?'Bahasa Indonesia':'English'}</b><br>${pdf[l]?`<a class="mute" href="${esc(pub(pdf[l]))}" target="_blank" rel="noopener">Lihat PDF saat ini</a>`:'<span class="mute">Belum ada PDF.</span>'}<label>Unggah / ganti PDF<input type="file" accept="application/pdf" data-pdf="${l}"></label>${pdf[l]?`<button class="b d" data-act="rp" data-l="${l}">Lepas PDF</button>`:''}</div>`).join('')}</div>
+ <h2>Isi CV</h2>${secs.map(s=>`<div class="box" data-sec="${s.id}" style="margin:1rem 0"><div class="row sh"><input class="g" data-k="title_id" value="${esc(s.title_id)}" aria-label="Judul bagian (ID)"><input class="g" data-k="title_en" value="${esc(s.title_en)}" aria-label="Section title (EN)"><input data-k="sort_order" type="number" value="${s.sort_order}" style="width:70px" aria-label="Urutan"><label style="margin:0"><input type="checkbox" data-k="is_visible" ${s.is_visible?'checked':''}> tampil</label><button class="b p" data-act="ss">Simpan bagian</button><button class="b d" data-act="ds">Hapus bagian</button></div>${(s.cv_entries||[]).sort((a,b)=>a.sort_order-b.sort_order).map(ent).join('')}<p><button class="b" data-act="ae">+ Tambah entri</button></p></div>`).join('')}
+ <h2>Tambah bagian</h2><form id="ns" class="row"><input class="g" name="title_id" placeholder="Judul (ID), mis. Sertifikasi" required><input class="g" name="title_en" placeholder="Title (EN), e.g. Certifications" required><button class="b p">Tambah</button></form>`;
+ const vals=el=>{const o={};el.querySelectorAll(':scope [data-k]').forEach(i=>{const k=i.dataset.k;o[k]=i.type==='checkbox'?i.checked:i.type==='number'?+i.value:k.startsWith('bullets_')?lines(i.value):nul(i.value)});return o};
+ $('#ns').onsubmit=ev=>{ev.preventDefault();run(async()=>{const o=Object.fromEntries(new FormData(ev.target));o.sort_order=secs.length+1;await q(sb.from('cv_sections').insert(o));toast('Bagian ditambah');tCV()})};
+ document.querySelectorAll('[data-pdf]').forEach(i=>i.onchange=()=>run(async()=>{const f=i.files[0];if(!f)return;if(f.type!=='application/pdf')throw new Error('Pilih file PDF');const m=await upload(f,'docs');const v=Object.assign({},pdf,{[i.dataset.pdf]:m.path});await q(sb.from('site_settings').upsert({key:'cv_pdf',value:v}));toast('PDF tersimpan');tCV()}));
+ $('#main').onclick=ev=>{const a=ev.target.dataset.act;if(!a)return;const sec=ev.target.closest('[data-sec]'),en=ev.target.closest('[data-ent]');run(async()=>{
+  if(a==='rp'){if(!confirm('Lepas PDF ini dari tombol unduh? File tetap ada di Media.'))return;const v=Object.assign({},pdf);delete v[ev.target.dataset.l];await q(sb.from('site_settings').upsert({key:'cv_pdf',value:v}));toast('PDF dilepas');return tCV()}
+  if(a==='ss'){const o={};sec.querySelectorAll(':scope > .sh [data-k]').forEach(i=>o[i.dataset.k]=i.type==='checkbox'?i.checked:i.type==='number'?+i.value:i.value);if(!o.title_id||!o.title_en)throw new Error('Judul ID dan EN wajib diisi');await q(sb.from('cv_sections').update(o).eq('id',sec.dataset.sec));return toast('Bagian tersimpan')}
+  if(a==='ds'){if(!confirm('Hapus bagian ini beserta semua entrinya? Tidak bisa dibatalkan.'))return;await q(sb.from('cv_sections').delete().eq('id',sec.dataset.sec));toast('Bagian dihapus');return tCV()}
+  if(a==='ae'){const n=sec.querySelectorAll('[data-ent]').length;await q(sb.from('cv_entries').insert({section_id:sec.dataset.sec,title_id:'Entri baru',sort_order:n+1}));return tCV()}
+  if(a==='se'){await q(sb.from('cv_entries').update(vals(en)).eq('id',en.dataset.ent));return toast('Entri tersimpan')}
+  if(a==='de'){if(!confirm('Hapus entri ini?'))return;await q(sb.from('cv_entries').delete().eq('id',en.dataset.ent));toast('Entri dihapus');return tCV()}
+ })}}
+
 // ---- MEDIA ----
-async function tMedia(){const [ms,cm,cs,pf]=await Promise.all([q(sb.from('media_assets').select('*').order('created_at',{ascending:false})),q(sb.from('case_media').select('media_id')),q(sb.from('clinical_cases').select('cover_media_id')),q(sb.from('profiles').select('photo_path'))]);
- const used=new Set([...cm.map(x=>x.media_id),...cs.map(x=>x.cover_media_id)]),pp=new Set(pf.map(x=>x.photo_path));
+async function tMedia(){const cvp=((await q(sb.from('site_settings').select('value').eq('key','cv_pdf').maybeSingle()))||{}).value||{};const [ms,cm,cs,pf]=await Promise.all([q(sb.from('media_assets').select('*').order('created_at',{ascending:false})),q(sb.from('case_media').select('media_id')),q(sb.from('clinical_cases').select('cover_media_id')),q(sb.from('profiles').select('photo_path'))]);
+ const used=new Set([...cm.map(x=>x.media_id),...cs.map(x=>x.cover_media_id)]),pp=new Set(pf.map(x=>x.photo_path).concat(Object.values(cvp)));
  const inUse=m=>used.has(m.id)||pp.has(m.path),live=ms.filter(m=>!m.deleted_at),total=live.reduce((a,m)=>a+(m.size_bytes||0),0);
  $('#main').innerHTML=`<h2>Media</h2><p class="mute">${live.length} file · ${fmt(total)} tercatat di database (angka kuota paket Supabase tidak diketahui dari sini; cek di dashboard Supabase).</p><label>Unggah gambar atau PDF<input type="file" id="up" accept="image/jpeg,image/png,image/webp,application/pdf" multiple></label>
  ${ms.map(m=>`<div class="row" data-id="${m.id}">${m.kind==='image'?`<img class="th" src="${esc(pub(m.path))}" alt="" loading="lazy">`:'<b>PDF</b>'}<span class="g">${esc(m.path)}<br><span class="mute">${fmt(m.size_bytes)} · ${new Date(m.created_at).toLocaleDateString('id-ID')} · ${inUse(m)?'dipakai':'tidak dipakai'}${m.deleted_at?' · di trash':''}</span></span>${m.deleted_at?'<button class="b" data-act="restore">Pulihkan</button>':'<button class="b" data-act="trash">Trash</button>'}<button class="b d" data-act="purge">Hapus permanen</button></div>`).join('')}`;
@@ -131,7 +153,7 @@ async function tMedia(){const [ms,cm,cs,pf]=await Promise.all([q(sb.from('media_
  $('#main').onclick=ev=>{const a=ev.target.dataset.act,r=ev.target.closest('.row');if(!a||!r)return;const id=r.dataset.id,m=ms.find(x=>x.id===id);run(async()=>{
   if(a==='trash')await q(sb.from('media_assets').update({deleted_at:new Date().toISOString()}).eq('id',id));
   if(a==='restore')await q(sb.from('media_assets').update({deleted_at:null}).eq('id',id));
-  if(a==='purge'){if(inUse(m))throw new Error('File masih dipakai oleh kasus atau profil. Lepas dulu dari sana.');if(!confirm('Hapus permanen file ini?'))return;
+  if(a==='purge'){if(inUse(m))throw new Error('File masih dipakai oleh kasus, profil, atau CV. Lepas dulu dari sana.');if(!confirm('Hapus permanen file ini?'))return;
    await q(sb.from('media_assets').delete().eq('id',id));const {error}=await sb.storage.from(m.bucket).remove([m.path]);if(error)toast('Data terhapus, tetapi file di storage gagal dihapus: '+error.message,1)}
   tMedia()})}}
 start();

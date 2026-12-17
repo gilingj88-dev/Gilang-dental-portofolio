@@ -144,7 +144,7 @@ footer .logo{width:40px;height:40px}
 </section>
 
 <section id="cv" class="view" aria-label="Curriculum Vitae">
-<h2 data-i="cv_h"></h2><p><button class="btn p" id="dl" data-i="dl"></button></p><div id="cvb"></div>
+<h2 data-i="cv_h"></h2><p><a class="btn p" id="dl" data-i="dl" target="_blank" rel="noopener"></a></p><div id="cvb"></div>
 </section>
 </main>
 
@@ -162,7 +162,7 @@ var TR={"id": {"nav_home": "Home", "nav_cases": "Cases", "nav_cv": "CV", "title"
 function esc(s){var d=document.createElement("div");d.textContent=s;return d.innerHTML}
 
 var $=function(s){return document.querySelector(s)};
-var CFG=window.APP_CONFIG||{},SB=null,CATS=[],CASES=[],PROFILE=null,cat="",LOADED=false,FAILED=false;
+var CFG=window.APP_CONFIG||{},SB=null,CATS=[],CASES=[],PROFILE=null,CVDB=[],CVPDF={},cat="",LOADED=false,FAILED=false;
 try{if(CFG.SUPABASE_URL&&CFG.SUPABASE_PUBLISHABLE_KEY&&window.supabase)SB=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:false}})}catch(e){}
 function pick(o,k){return (o&&(o[k+"_"+L]||o[k+"_id"]||o[k+"_en"]))||""}
 function pubUrl(p){return SB&&p?SB.storage.from("public-media").getPublicUrl(p).data.publicUrl:""}
@@ -199,7 +199,7 @@ $("#q").oninput=render;
 function route(){var h=(location.hash||"#home").slice(1);if(!document.getElementById(h)||!document.querySelector("#"+h+".view"))h="home";document.querySelectorAll(".view").forEach(function(v){v.classList.toggle("on",v.id==h)});document.querySelectorAll("nav a").forEach(function(a){if(a.getAttribute("href")=="#"+h)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});window.scrollTo(0,0)}
 window.addEventListener("hashchange",route);
 function toast(m){var t=$("#toast");t.textContent=m;t.style.display="block";setTimeout(function(){t.style.display="none"},2200)}
-$("#dl").onclick=function(){toast(L=="en"?"CV PDF has not been uploaded yet":"File CV PDF belum diunggah")};
+$("#dl").onclick=function(e){if(!this.getAttribute("href")){e.preventDefault();toast(L=="en"?"CV PDF is not available yet":"File CV PDF belum tersedia")}};
 $("#theme").onclick=function(){var r=document.documentElement,d=r.dataset.theme?r.dataset.theme=="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=d?"light":"dark"};
 function applyProfile(){var p=PROFILE;if(!p)return;
  if(p.name)$("h1[data-e=name]").textContent=p.name;
@@ -210,16 +210,20 @@ function applyProfile(){var p=PROFILE;if(!p)return;
  if(p.email)$("#em").href="mailto:"+p.email;
  if(p.photo_path){var ph=$("#pphoto");ph.src=pubUrl(p.photo_path)}}
 function lang(){var t=TR[L];document.documentElement.lang=L;document.querySelectorAll("[data-i]").forEach(function(e){e.textContent=t[e.dataset.i]});$("#q").placeholder=t.ph;
- $("#cvb").innerHTML='<p class="sub">'+esc(t.cv_name)+'</p>'+t.cv.map(function(s){return '<div class="sec"><h3>'+esc(s[0])+'</h3>'+s[1].map(function(b){return '<div style="margin:.7rem 0">'+(b.t?'<strong>'+esc(b.t)+'</strong>':'')+(b.m?'<div class="mute">'+esc(b.m)+'</div>':'')+(b.p?'<p class="mute" style="margin:.2rem 0">'+esc(b.p)+'</p>':'')+(b.b?'<ul class="mute">'+b.b.map(function(x){return '<li>'+esc(x)+'</li>'}).join("")+'</ul>':'')+'</div>'}).join("")+'</div>'}).join("");
+ var src=CVDB.length?CVDB.map(function(s){return [pick(s,"title"),(s.cv_entries||[]).slice().sort(function(a,b){return a.sort_order-b.sort_order}).map(function(e){var bl=e["bullets_"+L];if(!bl||!bl.length)bl=e.bullets_id&&e.bullets_id.length?e.bullets_id:e.bullets_en;return {t:pick(e,"title"),m:pick(e,"meta"),p:pick(e,"body"),b:bl&&bl.length?bl:null}})]}):t.cv;
+ var pu=CVPDF[L]||CVPDF.id||CVPDF.en;if(pu)$("#dl").href=pubUrl(pu);else $("#dl").removeAttribute("href");
+ $("#cvb").innerHTML='<p class="sub">'+esc(t.cv_name)+'</p>'+src.map(function(s){return '<div class="sec"><h3>'+esc(s[0])+'</h3>'+s[1].map(function(b){return '<div style="margin:.7rem 0">'+(b.t?'<strong>'+esc(b.t)+'</strong>':'')+(b.m?'<div class="mute">'+esc(b.m)+'</div>':'')+(b.p?'<p class="mute" style="margin:.2rem 0">'+esc(b.p)+'</p>':'')+(b.b?'<ul class="mute">'+b.b.map(function(x){return '<li>'+esc(x)+'</li>'}).join("")+'</ul>':'')+'</div>'}).join("")+'</div>'}).join("");
  applyProfile();cats();render();featured()}
 $("#lang").onclick=function(){L=L=="id"?"en":"id";try{localStorage.setItem("gjl",L)}catch(e){}lang()};
 async function load(){if(!SB){FAILED=true;LOADED=false;return lang()}
  try{var r=await Promise.all([
   SB.from("profiles").select("*").eq("id",1).maybeSingle(),
   SB.from("dental_categories").select("id,name_id,name_en,sort_order").order("sort_order"),
+  SB.from("cv_sections").select("id,title_id,title_en,sort_order,cv_entries(title_id,title_en,meta_id,meta_en,body_id,body_en,bullets_id,bullets_en,sort_order)").order("sort_order"),
+  SB.from("site_settings").select("value").eq("key","cv_pdf").maybeSingle(),
   SB.from("clinical_cases").select("id,title_id,title_en,category_id,tooth_number,short_desc_id,short_desc_en,full_desc_id,full_desc_en,is_featured,feature_order,display_order,case_media(role,sort_order,caption_id,caption_en,media_assets(path,width,height,alt_id,alt_en))").order("display_order").order("updated_at",{ascending:false})]);
   r.forEach(function(x){if(x.error)throw x.error});
-  PROFILE=r[0].data;CATS=r[1].data||[];CASES=r[2].data||[];LOADED=true;FAILED=false}
+  PROFILE=r[0].data;CATS=r[1].data||[];CVDB=r[2].data||[];CVPDF=(r[3].data&&r[3].data.value)||{};CASES=r[4].data||[];LOADED=true;FAILED=false}
  catch(e){console.error(e);FAILED=true}
  lang()}
 route();lang();load();
