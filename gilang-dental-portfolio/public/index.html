@@ -162,13 +162,14 @@ var TR={"id": {"nav_home": "Home", "nav_cases": "Cases", "nav_cv": "CV", "title"
 function esc(s){var d=document.createElement("div");d.textContent=s;return d.innerHTML}
 
 var $=function(s){return document.querySelector(s)};
-var CFG=window.APP_CONFIG||{},SB=null,CATS=[],CASES=[],PROFILE=null,CVDB=[],CVPDF={},cat="",LOADED=false,FAILED=false;
+var CFG=window.APP_CONFIG||{},SB=null,SIGNED={},CATS=[],CASES=[],PROFILE=null,CVDB=[],CVPDF={},cat="",LOADED=false,FAILED=false;
 try{if(CFG.SUPABASE_URL&&CFG.SUPABASE_PUBLISHABLE_KEY&&window.supabase)SB=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:false}})}catch(e){}
 function pick(o,k){return (o&&(o[k+"_"+L]||o[k+"_id"]||o[k+"_en"]))||""}
 function pubUrl(p){return SB&&p?SB.storage.from("public-media").getPublicUrl(p).data.publicUrl:""}
 function catName(id){for(var i=0;i<CATS.length;i++)if(CATS[i].id===id)return pick(CATS[i],"name");return ""}
 function mediaOf(x,role){return (x.case_media||[]).filter(function(m){return m.role===role&&m.media_assets}).sort(function(a,b){return a.sort_order-b.sort_order})}
-function imgEl(m,cls){var a=m.media_assets,i=document.createElement("img");i.src=pubUrl(a.path);i.loading="lazy";i.decoding="async";if(a.width&&a.height){i.width=a.width;i.height=a.height}i.alt=pick(a,"alt")||pick(m,"caption")||"";if(cls)i.className=cls;return i}
+function urlOf(a){return a.bucket==="private-media"?(SIGNED[a.path]||""):pubUrl(a.path)}
+function imgEl(m,cls){var a=m.media_assets,i=document.createElement("img");i.src=urlOf(a);i.loading="lazy";i.decoding="async";if(a.width&&a.height){i.width=a.width;i.height=a.height}i.alt=pick(a,"alt")||pick(m,"caption")||"";if(cls)i.className=cls;return i}
 function meta(x){var c=catName(x.category_id);return c+(x.tooth_number?(c?" · ":"")+TR[L].tooth+" "+x.tooth_number:"")}
 function card(x){var b=document.createElement("button");b.className="card";var th=document.createElement("div");th.className="thumb";
  var cv=mediaOf(x,"cover")[0]||mediaOf(x,"after")[0]||mediaOf(x,"gallery")[0]||mediaOf(x,"before")[0];
@@ -221,9 +222,12 @@ async function load(){if(!SB){FAILED=true;LOADED=false;return lang()}
   SB.from("dental_categories").select("id,name_id,name_en,sort_order").order("sort_order"),
   SB.from("cv_sections").select("id,title_id,title_en,sort_order,cv_entries(title_id,title_en,meta_id,meta_en,body_id,body_en,bullets_id,bullets_en,sort_order)").order("sort_order"),
   SB.from("site_settings").select("value").eq("key","cv_pdf").maybeSingle(),
-  SB.from("clinical_cases").select("id,title_id,title_en,category_id,tooth_number,short_desc_id,short_desc_en,full_desc_id,full_desc_en,is_featured,feature_order,display_order,case_media(role,sort_order,caption_id,caption_en,media_assets(path,width,height,alt_id,alt_en))").order("display_order").order("updated_at",{ascending:false})]);
+  SB.from("clinical_cases").select("id,title_id,title_en,category_id,tooth_number,short_desc_id,short_desc_en,full_desc_id,full_desc_en,is_featured,feature_order,display_order,case_media(role,sort_order,caption_id,caption_en,media_assets(path,bucket,width,height,alt_id,alt_en))").order("display_order").order("updated_at",{ascending:false})]);
   r.forEach(function(x){if(x.error)throw x.error});
-  PROFILE=r[0].data;CATS=r[1].data||[];CVDB=r[2].data||[];CVPDF=(r[3].data&&r[3].data.value)||{};CASES=r[4].data||[];LOADED=true;FAILED=false}
+  PROFILE=r[0].data;CATS=r[1].data||[];CVDB=r[2].data||[];CVPDF=(r[3].data&&r[3].data.value)||{};CASES=r[4].data||[];
+  var priv=[];CASES.forEach(function(x){(x.case_media||[]).forEach(function(m){if(m.media_assets&&m.media_assets.bucket==="private-media")priv.push(m.media_assets.path)})});
+  if(priv.length){var sg=await SB.storage.from("private-media").createSignedUrls(priv,21600);if(sg.error)throw sg.error;(sg.data||[]).forEach(function(d){if(d.signedUrl)SIGNED[d.path]=d.signedUrl})}
+  LOADED=true;FAILED=false}
  catch(e){console.error(e);FAILED=true}
  lang()}
 route();lang();load();

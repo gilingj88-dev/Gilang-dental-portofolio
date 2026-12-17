@@ -10,8 +10,11 @@
 - Diperbaiki: foto profil meluber menutupi teks hero.
 - Masalah commit GitHub web (HTTP 400) teratasi dengan login di jendela InPrivate (cookie browser).
 - CV dipindah ke database (6 bagian, 17 entri ID/EN; supabase/seed_cv.sql). Tab CV di admin: edit/tambah/hapus/urutkan bagian dan entri, sembunyikan bagian, unggah/ganti/lepas CV PDF per bahasa (site_settings.cv_pdf). Website membaca CV dari database (fallback ke teks bawaan) dan tombol Unduh CV memakai PDF tersebut. Diuji dengan data tiruan di Chromium headless; ditemukan dan diperbaiki bug Simpan bagian yang ikut mengambil kolom entri.
+- Foto kasus baru disimpan di bucket private-media (migrasi 0003). Website dan admin memakai signed URL (website 6 jam, admin 1 jam). Pengunjung hanya bisa membuat signed URL untuk foto kasus published+dikonfirmasi. Diuji: SQL sebagai anon dengan data sementara (draft tersembunyi, published terlihat; di-rollback) dan Chromium headless dengan data tiruan.
 ## Known issues
-- File di bucket public-media tetap bisa dibuka lewat URL langsung bila path-nya diketahui (path acak, tidak bisa dilist). Perbaikan penuh: simpan foto draft di bucket privat dan pindahkan saat publish.
+- Foto kasus lama (diunggah sebelum migrasi 0003) masih di public-media dan bisa dibuka lewat URL langsung bila path diketahui. Foto CV PDF dan foto profil memang publik.
+- Signed URL yang sudah dibagikan tetap berlaku sampai kedaluwarsa (maks 6 jam) walau kasus di-unpublish.
+- Advisor: is_published_media() dapat dipanggil anon (disengaja; hanya mengembalikan boolean).
 - Leaked password protection Supabase belum aktif.
 - Akun admin belum dibuat. Panel admin belum diuji.
 - 

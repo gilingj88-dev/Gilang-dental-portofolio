@@ -30,6 +30,10 @@ function toast(m,e){const t=$('#toast');t.textContent=m;t.className=e?'on err':'
 async function q(p){const r=await p;if(r.error)throw r.error;return r.data}
 async function run(f){try{await f()}catch(e){console.error(e);toast(e.message||'Terjadi kesalahan',1)}}
 const pub=p=>sb.storage.from('public-media').getPublicUrl(p).data.publicUrl;
+// URL untuk banyak media sekaligus: publik -> URL publik, privat -> signed URL (berlaku 1 jam)
+async function urls(list){const U={},priv=[];(list||[]).forEach(a=>{if(!a)return;if(a.bucket==='private-media')priv.push(a.path);else U['public-media/'+a.path]=pub(a.path)});
+ if(priv.length){const {data,error}=await sb.storage.from('private-media').createSignedUrls(priv,3600);if(error)throw error;(data||[]).forEach(d=>{if(d.signedUrl)U['private-media/'+d.path]=d.signedUrl})}return U}
+const key=a=>(a.bucket||'public-media')+'/'+a.path;
 const fmt=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.round((n||0)/1024)+' KB';
 const nul=v=>v===''||v==null?null:v;
 
@@ -49,7 +53,7 @@ function shell(){app.innerHTML=`<header><h1>Admin</h1>${[['profil','Profil'],['k
 function show(){$('#main').onclick=null;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));run({profil:tProfil,kategori:tKat,kasus:tKasus,cv:tCV,media:tMedia}[tab])}
 
 // ---- upload: validasi, kompres, hapus metadata (EXIF/GPS) lewat canvas ----
-async function upload(file,folder){
+async function upload(file,folder,bucket='public-media'){
  if(file.size>10485760)throw new Error('File melebihi 10 MB');
  const pdf=file.type==='application/pdf';let blob=file,ext='pdf',w=null,h=null,mime='application/pdf';
  if(pdf){const s=new TextDecoder().decode(await file.slice(0,4).arrayBuffer());if(s!=='%PDF')throw new Error('Isi file bukan PDF valid')}
@@ -59,9 +63,9 @@ async function upload(file,folder){
   const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(bmp,0,0,w,h);
   blob=await new Promise(r=>cv.toBlob(r,'image/webp',.9));ext='webp';mime='image/webp'}
  const path=`${folder}/${crypto.randomUUID()}.${ext}`;
- await q(sb.storage.from('public-media').upload(path,blob,{contentType:mime,cacheControl:'31536000',upsert:false}));
- try{return (await q(sb.from('media_assets').insert({bucket:'public-media',path,kind:pdf?'pdf':'image',mime_type:mime,size_bytes:blob.size,width:w,height:h}).select().single()))}
- catch(e){await sb.storage.from('public-media').remove([path]);throw e}}
+ await q(sb.storage.from(bucket).upload(path,blob,{contentType:mime,cacheControl:bucket==='public-media'?'31536000':'3600',upsert:false}));
+ try{return (await q(sb.from('media_assets').insert({bucket,path,kind:pdf?'pdf':'image',mime_type:mime,size_bytes:blob.size,width:w,height:h}).select().single()))}
+ catch(e){await sb.storage.from(bucket).remove([path]);throw e}}
 
 // ---- PROFIL ----
 async function tProfil(){const p=(await q(sb.from('profiles').select('*').eq('id',1).maybeSingle()))||{};
@@ -99,13 +103,14 @@ async function tKasus(){if(editing!==null)return formKasus();
   toast('Selesai');tKasus()})}}
 async function formKasus(){const cats=await q(sb.from('dental_categories').select('id,name_id').order('sort_order'));
  const c=editing?await q(sb.from('clinical_cases').select('*').eq('id',editing).single()):{status:'draft'};
- const cm=editing?await q(sb.from('case_media').select('id,role,media_assets(id,path)').eq('case_id',editing).order('sort_order')):[];
+ const cm=editing?await q(sb.from('case_media').select('id,role,media_assets(id,path,bucket)').eq('case_id',editing).order('sort_order')):[];
+ const U=await urls(cm.map(m=>m.media_assets));
  const f=(k,l,ta,t)=>`<label>${l}${ta?`<textarea name="${k}" rows="3">${esc(c[k])}</textarea>`:`<input name="${k}" type="${t||'text'}" value="${esc(c[k])}">`}</label>`;
  $('#main').innerHTML=`<h2>${editing?'Edit':'Tambah'} kasus</h2><form id="kf"><div class="grid2">${f('title_id','Judul (ID)*')}${f('title_en','Title (EN)')}<label>Kategori<select name="category_id"><option value="">—</option>${cats.map(x=>`<option value="${x.id}" ${x.id===c.category_id?'selected':''}>${esc(x.name_id)}</option>`).join('')}</select></label>${f('tooth_number','Nomor gigi (FDI)')}${f('case_date','Tanggal kasus',0,'date')}<label>Status<select name="status">${['draft','published','archived'].map(s=>`<option ${s===c.status?'selected':''}>${s}</option>`).join('')}</select></label>${f('feature_order','Urutan featured',0,'number')}</div>
  ${f('short_desc_id','Deskripsi singkat (ID)',1)}${f('short_desc_en','Short description (EN)',1)}${f('full_desc_id','Deskripsi lengkap (ID)',1)}${f('full_desc_en','Full description (EN)',1)}
  <label><input type="checkbox" name="is_featured" ${c.is_featured?'checked':''}> Tampilkan di Home (featured)</label>
  <label><input type="checkbox" name="publish_confirmed" ${c.publish_confirmed?'checked':''}> Saya menyatakan memiliki dasar dan persetujuan publikasi, dan tidak ada identitas pasien yang tampil.</label>
- <h2>Foto</h2><div>${cm.map(m=>`<span class="thw"><img class="th" src="${esc(pub(m.media_assets.path))}" alt="${m.role}"><button type="button" class="b d" data-rm="${m.id}" style="position:absolute;top:0;right:0;min-height:28px;padding:0 .4rem">x</button><br><span class="mute">${m.role}</span></span>`).join('')||'<span class="mute">Belum ada foto.</span>'}</div>
+ <h2>Foto</h2><div>${cm.map(m=>`<span class="thw"><img class="th" src="${esc(U[key(m.media_assets)]||'')}" alt="${m.role}"><button type="button" class="b d" data-rm="${m.id}" style="position:absolute;top:0;right:0;min-height:28px;padding:0 .4rem">x</button><br><span class="mute">${m.role}</span></span>`).join('')||'<span class="mute">Belum ada foto.</span>'}</div>
  <div class="grid2"><label>Cover<input type="file" name="f_cover" accept="image/*"></label><label>Before<input type="file" name="f_before" accept="image/*"></label><label>After<input type="file" name="f_after" accept="image/*"></label><label>Galeri (boleh banyak)<input type="file" name="f_gallery" accept="image/*" multiple></label></div>
  <p><button class="b p">Simpan</button> <button type="button" id="cx">Batal</button></p></form>`;
  $('#cx').onclick=()=>{editing=null;tKasus()};
@@ -118,7 +123,7 @@ async function formKasus(){const cats=await q(sb.from('dental_categories').selec
   let id=editing;if(id)await q(sb.from('clinical_cases').update(o).eq('id',id));
   else{o.slug=(o.title_id.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,50)||'kasus')+'-'+Math.random().toString(36).slice(2,7);id=(await q(sb.from('clinical_cases').insert(o).select('id').single())).id}
   for(const [role,key] of [['cover','f_cover'],['before','f_before'],['after','f_after'],['gallery','f_gallery']])
-   for(const file of fd.getAll(key)){if(!file||!file.size)continue;const m=await upload(file,'cases');
+   for(const file of fd.getAll(key)){if(!file||!file.size)continue;const m=await upload(file,'cases','private-media');
     await q(sb.from('case_media').insert({case_id:id,media_id:m.id,role}));if(role==='cover')await q(sb.from('clinical_cases').update({cover_media_id:m.id}).eq('id',id))}
   toast('Kasus tersimpan');editing=null;tKasus()})}}
 
@@ -146,10 +151,11 @@ async function tCV(){const [secs,set]=await Promise.all([q(sb.from('cv_sections'
 // ---- MEDIA ----
 async function tMedia(){const cvp=((await q(sb.from('site_settings').select('value').eq('key','cv_pdf').maybeSingle()))||{}).value||{};const [ms,cm,cs,pf]=await Promise.all([q(sb.from('media_assets').select('*').order('created_at',{ascending:false})),q(sb.from('case_media').select('media_id')),q(sb.from('clinical_cases').select('cover_media_id')),q(sb.from('profiles').select('photo_path'))]);
  const used=new Set([...cm.map(x=>x.media_id),...cs.map(x=>x.cover_media_id)]),pp=new Set(pf.map(x=>x.photo_path).concat(Object.values(cvp)));
+ const U=await urls(ms.filter(m=>m.kind==='image'));
  const inUse=m=>used.has(m.id)||pp.has(m.path),live=ms.filter(m=>!m.deleted_at),total=live.reduce((a,m)=>a+(m.size_bytes||0),0);
- $('#main').innerHTML=`<h2>Media</h2><p class="mute">${live.length} file · ${fmt(total)} tercatat di database (angka kuota paket Supabase tidak diketahui dari sini; cek di dashboard Supabase).</p><label>Unggah gambar atau PDF<input type="file" id="up" accept="image/jpeg,image/png,image/webp,application/pdf" multiple></label>
- ${ms.map(m=>`<div class="row" data-id="${m.id}">${m.kind==='image'?`<img class="th" src="${esc(pub(m.path))}" alt="" loading="lazy">`:'<b>PDF</b>'}<span class="g">${esc(m.path)}<br><span class="mute">${fmt(m.size_bytes)} · ${new Date(m.created_at).toLocaleDateString('id-ID')} · ${inUse(m)?'dipakai':'tidak dipakai'}${m.deleted_at?' · di trash':''}</span></span>${m.deleted_at?'<button class="b" data-act="restore">Pulihkan</button>':'<button class="b" data-act="trash">Trash</button>'}<button class="b d" data-act="purge">Hapus permanen</button></div>`).join('')}`;
- $('#up').onchange=ev=>run(async()=>{for(const f of ev.target.files)await upload(f,f.type==='application/pdf'?'docs':'library');toast('Unggah selesai');tMedia()});
+ $('#main').innerHTML=`<h2>Media</h2><p class="mute">${live.length} file · ${fmt(total)} tercatat di database (angka kuota paket Supabase tidak diketahui dari sini; cek di dashboard Supabase). Foto kasus disimpan privat dan baru bisa dilihat publik setelah kasusnya published dan dikonfirmasi.</p><label>Unggah gambar atau PDF<input type="file" id="up" accept="image/jpeg,image/png,image/webp,application/pdf" multiple></label>
+ ${ms.map(m=>`<div class="row" data-id="${m.id}">${m.kind==='image'?`<img class="th" src="${esc(U[key(m)]||'')}" alt="" loading="lazy">`:'<b>PDF</b>'}<span class="g">${esc(m.path)}<br><span class="mute">${m.bucket==='private-media'?'privat':'publik'} · ${fmt(m.size_bytes)} · ${new Date(m.created_at).toLocaleDateString('id-ID')} · ${inUse(m)?'dipakai':'tidak dipakai'}${m.deleted_at?' · di trash':''}</span></span>${m.deleted_at?'<button class="b" data-act="restore">Pulihkan</button>':'<button class="b" data-act="trash">Trash</button>'}<button class="b d" data-act="purge">Hapus permanen</button></div>`).join('')}`;
+ $('#up').onchange=ev=>run(async()=>{for(const f of ev.target.files)await upload(f,f.type==='application/pdf'?'docs':'library',f.type==='application/pdf'?'public-media':'private-media');toast('Unggah selesai');tMedia()});
  $('#main').onclick=ev=>{const a=ev.target.dataset.act,r=ev.target.closest('.row');if(!a||!r)return;const id=r.dataset.id,m=ms.find(x=>x.id===id);run(async()=>{
   if(a==='trash')await q(sb.from('media_assets').update({deleted_at:new Date().toISOString()}).eq('id',id));
   if(a==='restore')await q(sb.from('media_assets').update({deleted_at:null}).eq('id',id));
