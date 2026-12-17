@@ -70,9 +70,15 @@ async function upload(file,folder,bucket='public-media'){
 // ---- PROFIL ----
 async function tProfil(){const p=(await q(sb.from('profiles').select('*').eq('id',1).maybeSingle()))||{};
  const f=(k,l,ta)=>`<label>${l}${ta?`<textarea name="${k}" rows="4">${esc(p[k])}</textarea>`:`<input name="${k}" value="${esc(p[k])}">`}</label>`;
- $('#main').innerHTML=`<h2>Profil</h2><form id="pf"><div class="grid2">${f('name','Nama')}${f('title_id','Gelar/judul (ID)')}${f('title_en','Title (EN)')}${f('location','Lokasi')}${f('email','Email')}${f('whatsapp','WhatsApp')}${f('instagram','Instagram')}${f('linkedin','LinkedIn')}</div>${f('bio_id','Biografi (ID)',1)}${f('bio_en','Biography (EN)',1)}<p><button class="b p">Simpan</button></p></form>
+ $('#main').innerHTML=`<h2>Profil</h2><form id="pf"><div class="grid2">${f('name','Nama')}${f('title_id','Gelar/judul (ID)')}${f('title_en','Title (EN)')}${f('location','Lokasi')}${f('email','Email')}${f('whatsapp','WhatsApp')}${f('instagram','Instagram')}${f('linkedin','LinkedIn')}</div>${f('bio_id','Biografi (ID)',1)}${f('bio_en','Biography (EN)',1)}
+ <h2>Info singkat (di bawah biografi)</h2><p class="mute">Contoh: Almamater, Pengalaman Klinis. Kosongkan satu baris untuk tidak ditampilkan.</p><div id="fx"></div><p><button type="button" class="b" id="fxa">+ Tambah info</button></p>
+ <p><button class="b p">Simpan</button></p></form>
  <h2>Foto profil</h2>${p.photo_path?`<img class="th" src="${esc(pub(p.photo_path))}" alt="Foto profil">`:'<p class="mute">Belum ada foto.</p>'}<label>Ganti foto<input type="file" id="ph" accept="image/jpeg,image/png,image/webp"></label>`;
- $('#pf').onsubmit=ev=>{ev.preventDefault();run(async()=>{const o=Object.fromEntries(new FormData(ev.target));for(const k in o)o[k]=nul(o[k]);o.id=1;await q(sb.from('profiles').upsert(o));toast('Profil tersimpan')})};
+ const fxRow=x=>{const d=document.createElement('div');d.className='row';d.style.display='block';d.innerHTML=`<div class="g2"><label>Label (ID)<input data-f="label_id" value="${esc(x.label_id)}"></label><label>Label (EN)<input data-f="label_en" value="${esc(x.label_en)}"></label><label>Isi (ID)<input data-f="value_id" value="${esc(x.value_id)}"></label><label>Value (EN)<input data-f="value_en" value="${esc(x.value_en)}"></label></div><p><button type="button" class="b d" data-fxdel>Hapus info ini</button></p>`;d.querySelector('[data-fxdel]').onclick=()=>d.remove();$('#fx').appendChild(d)};
+ (Array.isArray(p.facts)?p.facts:[]).forEach(fxRow);
+ $('#fxa').onclick=()=>{if($('#fx').children.length>=6)return toast('Maksimal 6 info',1);fxRow({})};
+ $('#pf').onsubmit=ev=>{ev.preventDefault();run(async()=>{const o=Object.fromEntries(new FormData(ev.target));for(const k in o)o[k]=nul(o[k]);o.id=1;
+  o.facts=[...$('#fx').children].map(r=>{const x={};r.querySelectorAll('[data-f]').forEach(i=>x[i.dataset.f]=i.value.trim());return x}).filter(x=>x.label_id||x.value_id||x.label_en||x.value_en);await q(sb.from('profiles').upsert(o));toast('Profil tersimpan')})};
  $('#ph').onchange=ev=>run(async()=>{const m=await upload(ev.target.files[0],'profile');await q(sb.from('profiles').update({photo_path:m.path}).eq('id',1));toast('Foto diganti');tProfil()})}
 
 // ---- KATEGORI ----

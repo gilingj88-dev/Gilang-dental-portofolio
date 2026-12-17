@@ -14,6 +14,8 @@
 - Uji pengguna: alamat produksi https://gilang-dental-portofolio.vercel.app terbuka tanpa login Vercel (jendela InPrivate). Uji foto privat dengan data asli: published terlihat publik, draft tidak. Data tes dibersihkan (tersisa foto profil + 2 PDF CV).
 - SEO: title, meta description, canonical, Open Graph + Twitter card (og.jpg 1200x630), favicon SVG/PNG + apple-touch-icon dari logo GJ, JSON-LD Person, robots.txt (disallow /admin/), sitemap.xml. Meta bersifat statis di HTML (crawler/WhatsApp tidak menjalankan JavaScript); bila profil berubah besar, perbarui juga meta dan og.jpg.
 - Tombol bahasa ID|EN dan tema (ikon matahari/bulan, SVG) dipindah ke header; bahasa aktif disorot; pilihan tema disimpan (localStorage gjt) dan diterapkan di <head> sebelum render agar tidak berkedip. Diperbaiki: klik tema pertama tidak berefek bagi perangkat dengan setelan sistem terang. Footer kini hanya nama, copyright, Admin. File verifikasi Google Search Console ditambahkan (public/google0d16eda90efa4393.html, jangan dihapus). Diuji desktop 1100px dan HP 390px.
+- Info singkat di bawah biografi (profiles.facts, migrasi 0004): Almamater dan Pengalaman Klinis, ID/EN, dapat diedit/ditambah/dihapus di tab Profil (maks 6). Diuji 1000px dan 390px.
+- Ikon garis neon (SVG, bukan logo resmi) di tombol WhatsApp (chat + gagang telepon) dan Email (amplop); WhatsApp dibuka di tab baru. Baris tombol aksi dibungkus flex agar sejajar dan berjarak (sebelumnya tidak sejajar dan menempel di HP).
 ## Known issues
 - Foto kasus lama (diunggah sebelum migrasi 0003) masih di public-media dan bisa dibuka lewat URL langsung bila path diketahui. Foto CV PDF dan foto profil memang publik.
 - Signed URL yang sudah dibagikan tetap berlaku sampai kedaluwarsa (maks 6 jam) walau kasus di-unpublish.
