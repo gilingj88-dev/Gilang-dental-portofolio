@@ -7,6 +7,7 @@
 <meta name="description" content="Portofolio drg. Gilang Juliansyah Saputra, dokter gigi di Sukabumi, Jawa Barat. Kasus klinis, curriculum vitae, dan kontak.">
 <link rel="canonical" href="https://gilang-dental-portofolio.vercel.app/">
 <meta name="theme-color" content="#0a0a0a">
+<script>try{var gt=localStorage.getItem("gjt");if(gt==="light"||gt==="dark")document.documentElement.dataset.theme=gt}catch(e){}</script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -129,6 +130,13 @@ footer .logo{width:40px;height:40px}
 .ba .lb.l{left:.4rem}.ba .lb.r{right:.4rem}
 .hero>.photo{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;padding:0}
 .hero>div{min-width:0}
+.hctl{display:flex;gap:.4rem;align-items:center;margin-left:.25rem}
+.hctl .chip{min-height:40px;padding:.35rem .6rem}
+.lng{gap:.3rem;font-family:var(--font)}.lng span{opacity:.55}.lng span.on{opacity:1;color:var(--accent)}
+.thm{width:42px;justify-content:center;padding:0}.thm svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:square}
+.thm .i-moon{fill:currentColor;stroke:none}
+:root:not([data-theme="light"]) .thm .i-moon{display:none}:root[data-theme="light"] .thm .i-sun{display:none}
+@media(max-width:560px){.bar{flex-wrap:wrap;row-gap:.5rem}nav{order:3;width:100%;margin-left:0}nav a{flex:1;justify-content:center;padding:.4rem .3rem}.hctl{margin-left:auto}}
 .gal{display:grid;gap:.6rem;margin:1rem 0}.gal figure{margin:0}.gal img{height:auto;border:3px solid var(--line)}.gal figcaption{font-size:.8rem;color:var(--mute);margin-top:.25rem}
 .empty{border:2px dashed var(--line);padding:1rem;color:var(--mute)}
 </style>
@@ -144,7 +152,8 @@ footer .logo{width:40px;height:40px}
 <svg width="0" height="0" style="position:absolute"><defs><symbol id="tooth" viewBox="0 0 64 64"><path d="M32 10c-6-5-18-4-21 6-2 8 3 14 4 22 1 8 3 20 8 20 5 0 4-14 9-14s4 14 9 14c5 0 7-12 8-20 1-8 6-14 4-22-3-10-15-11-21-6z"/></symbol><symbol id="gj" viewBox="-4 -4 108 108"><g fill="none" stroke-linejoin="miter" stroke-miterlimit="10"><polygon points="54,8 94,31 94,75 54,98 14,75 14,31" style="stroke:var(--n2)" stroke-width="4"/><polygon points="50,4 90,27 90,71 50,94 10,71 10,27" style="stroke:var(--accent)" stroke-width="4"/><path d="M54 38 A21 21 0 1 0 54 66 V53 H40" style="stroke:var(--ink)" stroke-width="7"/><path d="M60 42 H80 M70 42 V72 H58" style="stroke:var(--ink)" stroke-width="7"/><path d="M38 32 V22 L44 15 L49 20 L54 15 L60 22 V32" style="stroke:var(--n2)" stroke-width="3.5"/><path d="M12 70 L88 43" style="stroke:var(--n3)" stroke-width="4"/></g><path d="M90 3 L92 8 L97 10 L92 12 L90 17 L88 12 L83 10 L88 8Z" style="fill:var(--n1)"><animate attributeName="opacity" values="1;.2;1" dur="2.2s" repeatCount="indefinite"/></path></symbol></defs></svg>
 </div>
 <header><div class="bar"><a href="#home" aria-label="Beranda, logo GJ" style="display:block"><svg class="logo" viewBox="-4 -4 108 108" role="img" aria-label="Logo GJ"><use href="#gj"/></svg></a>
-<nav aria-label="Navigasi utama"><a href="#home" data-i="nav_home"></a><a href="#cases" data-i="nav_cases"></a><a href="#cv" data-i="nav_cv"></a></nav></div></header>
+<nav aria-label="Navigasi utama"><a href="#home" data-i="nav_home"></a><a href="#cases" data-i="nav_cases"></a><a href="#cv" data-i="nav_cv"></a></nav>
+<div class="hctl"><button class="chip lng" id="lang" type="button" aria-label="Bahasa / Language"><span data-l="id">ID</span><span aria-hidden="true">|</span><span data-l="en">EN</span></button><button class="chip thm" id="theme" type="button" aria-label="Ganti tema"><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg></button></div></div></header>
 <main>
 
 <section id="home" class="view" aria-label="Home">
@@ -169,7 +178,7 @@ footer .logo{width:40px;height:40px}
 </main>
 
 <footer><svg class="logo" viewBox="-4 -4 108 108" aria-hidden="true"><use href="#gj"/></svg><span>drg. Gilang Juliansyah Saputra · © 2026</span>
-<span class="sp"><button class="chip" id="lang" aria-label="Bahasa / Language">ID | EN</button><button class="chip" id="theme">Tema</button><a class="chip" href="admin/" rel="nofollow">Admin</a></span></footer>
+<span class="sp"><a class="chip" href="admin/" rel="nofollow">Admin</a></span></footer>
 
 <dialog id="dlg" aria-labelledby="dt"><button class="chip x" id="close" aria-label="Tutup">Tutup</button>
 <h3 id="dt"></h3><p class="mute" id="dm"></p><div id="db"></div><p id="dd"></p></dialog>
@@ -221,7 +230,8 @@ function route(){var h=(location.hash||"#home").slice(1);if(!document.getElement
 window.addEventListener("hashchange",route);
 function toast(m){var t=$("#toast");t.textContent=m;t.style.display="block";setTimeout(function(){t.style.display="none"},2200)}
 $("#dl").onclick=function(e){if(!this.getAttribute("href")){e.preventDefault();toast(L=="en"?"CV PDF is not available yet":"File CV PDF belum tersedia")}};
-$("#theme").onclick=function(){var r=document.documentElement,d=r.dataset.theme?r.dataset.theme=="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=d?"light":"dark"};
+function themeUI(){var lt=document.documentElement.dataset.theme==="light",b=$("#theme");b.setAttribute("aria-label",L=="en"?(lt?"Switch to dark mode":"Switch to light mode"):(lt?"Ganti ke mode malam":"Ganti ke mode siang"));b.title=b.getAttribute("aria-label")}
+$("#theme").onclick=function(){var r=document.documentElement,lt=r.dataset.theme==="light";r.dataset.theme=lt?"dark":"light";try{localStorage.setItem("gjt",r.dataset.theme)}catch(e){}themeUI()};
 function applyProfile(){var p=PROFILE;if(!p)return;
  if(p.name)$("h1[data-e=name]").textContent=p.name;
  var tt=pick(p,"title");if(tt)$("[data-i=title]").textContent=tt;
@@ -230,7 +240,7 @@ function applyProfile(){var p=PROFILE;if(!p)return;
  if(p.whatsapp){var d=String(p.whatsapp).replace(/\D/g,"").replace(/^0/,"62");if(d)$("#wa").href="https://wa.me/"+d}
  if(p.email)$("#em").href="mailto:"+p.email;
  if(p.photo_path){var ph=$("#pphoto");ph.src=pubUrl(p.photo_path)}}
-function lang(){var t=TR[L];document.documentElement.lang=L;document.querySelectorAll("[data-i]").forEach(function(e){e.textContent=t[e.dataset.i]});$("#q").placeholder=t.ph;
+function lang(){var t=TR[L];document.documentElement.lang=L;document.querySelectorAll("#lang [data-l]").forEach(function(s){s.classList.toggle("on",s.dataset.l===L)});themeUI();document.querySelectorAll("[data-i]").forEach(function(e){e.textContent=t[e.dataset.i]});$("#q").placeholder=t.ph;
  var src=CVDB.length?CVDB.map(function(s){return [pick(s,"title"),(s.cv_entries||[]).slice().sort(function(a,b){return a.sort_order-b.sort_order}).map(function(e){var bl=e["bullets_"+L];if(!bl||!bl.length)bl=e.bullets_id&&e.bullets_id.length?e.bullets_id:e.bullets_en;return {t:pick(e,"title"),m:pick(e,"meta"),p:pick(e,"body"),b:bl&&bl.length?bl:null}})]}):t.cv;
  var pu=CVPDF[L]||CVPDF.id||CVPDF.en;if(pu)$("#dl").href=pubUrl(pu);else $("#dl").removeAttribute("href");
  $("#cvb").innerHTML='<p class="sub">'+esc(t.cv_name)+'</p>'+src.map(function(s){return '<div class="sec"><h3>'+esc(s[0])+'</h3>'+s[1].map(function(b){return '<div style="margin:.7rem 0">'+(b.t?'<strong>'+esc(b.t)+'</strong>':'')+(b.m?'<div class="mute">'+esc(b.m)+'</div>':'')+(b.p?'<p class="mute" style="margin:.2rem 0">'+esc(b.p)+'</p>':'')+(b.b?'<ul class="mute">'+b.b.map(function(x){return '<li>'+esc(x)+'</li>'}).join("")+'</ul>':'')+'</div>'}).join("")+'</div>'}).join("");
