@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+
+Sitemap: https://gilang-dental-portofolio.vercel.app/sitemap.xml
