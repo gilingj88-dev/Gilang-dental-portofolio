@@ -3,21 +3,19 @@
 Website portofolio dokter gigi. Tampilan: dark brutalism, ornamen gigi neon, bilingual ID/EN.
 
 ## Isi repository
-- `public/index.html` — website saat ini (statis, satu file). Data CV asli; kasus klinis masih contoh.
-- `supabase/migrations/0001_init.sql` — skema database, RLS, storage, data awal.
-- `public/admin/index.html` — panel admin (login, profil, kategori, kasus, media). Belum diuji, butuh Supabase.
-- `public/config.js` — URL dan publishable key Supabase (isi setelah project dibuat).
-- `vercel.json` — security headers dan noindex untuk /admin.
+- `public/index.html` — website publik. Profil, kategori, dan kasus published dimuat dari Supabase; CV masih statis (bilingual).
+- `public/admin/index.html` — panel admin (login, profil, kategori, kasus, media).
+- `public/config.js` — dibuat otomatis saat deploy dari Environment Variables Vercel (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`).
+- `supabase/migrations/` — skema database, RLS, storage, data awal (0001) dan pembatasan baca media (0002). Keduanya sudah diterapkan.
+- `vercel.json` — build command pembuat config.js, security headers, noindex untuk /admin.
 - `PROJECT_CONTEXT.md`, `DEVELOPMENT_LOG.md` — konteks dan progres.
 - `.env.example` — nama variabel lingkungan (tanpa nilai asli).
 
-## Langkah setup (milik klien)
-1. Buat repository GitHub di akun drg. Gilang, unggah semua isi folder ini.
-2. Buat project Supabase di akun drg. Gilang, lalu jalankan `0001_init.sql` di SQL Editor.
-3. Login ke dashboard Supabase (Authentication) untuk membuat akun admin, lalu jalankan baris `insert into public.admin_users` di akhir file SQL dengan email admin.
-4. Hubungkan repository ke Vercel (akun klien), set Root/Output Directory ke `public`.
-5. Isi `public/config.js` dengan URL dan publishable key (Supabase → Settings → API). Jangan isi service_role key.
-6. Buka `/admin/`, login dengan akun admin.
+## Langkah setup
+1. Buat akun admin: Supabase Dashboard, Authentication, Users, Add user (email + password).
+2. Daftarkan sebagai admin lewat SQL Editor: jalankan baris `insert into public.admin_users` di akhir `0001_init.sql` dengan email admin.
+3. Hubungkan repository ke Vercel, Output Directory `public`.
+4. Buka `/admin/` dan login.
 
 ## Keamanan
 Jangan commit `.env`, service role key, atau password database.

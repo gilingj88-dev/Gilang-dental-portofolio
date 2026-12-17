@@ -1,4 +1,5 @@
 {
+  "buildCommand": "printf 'window.APP_CONFIG={SUPABASE_URL:\"%s\",SUPABASE_PUBLISHABLE_KEY:\"%s\"};\\n' \"$SUPABASE_URL\" \"$SUPABASE_PUBLISHABLE_KEY\" > public/config.js",
   "outputDirectory": "public",
   "headers": [
     { "source": "/(.*)", "headers": [
