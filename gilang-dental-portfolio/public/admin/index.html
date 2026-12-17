@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>Admin — drg. Gilang</title>
+<meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#0a0a0a;--s:#141414;--ink:#f5f5f5;--mute:#a3a3a3;--a:#c6ff00;--m:#ff2bd6;--c:#00f0ff;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 ui-monospace,Menlo,Consolas,monospace}
+header{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;padding:.7rem 1rem;border-bottom:3px solid var(--ink);position:sticky;top:0;background:var(--bg);z-index:3}
+main,#app>.box{max-width:900px;margin:auto;padding:1rem}
+h1,h2{font-family:"Arial Black",Impact,sans-serif;text-transform:uppercase;margin:.3rem 0 .8rem}h1{font-size:1.1rem}h2{font-size:1.3rem;border-bottom:3px solid var(--ink)}
+.b,button,.tab{border:2px solid var(--ink);background:var(--s);color:var(--ink);padding:.45rem .8rem;font:inherit;font-weight:700;text-transform:uppercase;font-size:.75rem;cursor:pointer;min-height:40px;border-radius:0}
+.b.p,.tab.on{background:var(--a);color:#000;box-shadow:3px 3px 0 var(--m)}.b.d{border-color:var(--m);color:var(--m)}
+input,select,textarea{width:100%;background:var(--s);color:var(--ink);border:2px solid var(--ink);padding:.5rem;font:inherit;border-radius:0}
+input[type=checkbox]{width:auto}label{display:block;font-size:.75rem;text-transform:uppercase;font-weight:700;margin:.6rem 0 .2rem}
+.row{border:2px solid var(--ink);background:var(--s);padding:.7rem;margin:.6rem 0;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.row>*{flex:0 1 auto}.row .g{flex:1 1 200px}.mute{color:var(--mute);font-size:.8rem}.box{border:2px dashed var(--ink);padding:1rem}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.6rem}
+img.th{width:84px;height:84px;object-fit:cover;border:2px solid var(--ink)}.thw{position:relative;display:inline-block;margin:.2rem}
+#toast{position:fixed;left:50%;bottom:1rem;transform:translateX(-50%);padding:.6rem 1rem;background:var(--a);color:#000;font-weight:700;display:none;z-index:9;border:2px solid #000}
+#toast.on{display:block}#toast.err{background:var(--m)}:focus-visible{outline:3px solid var(--c)}
+</style></head><body>
+<div id="app"></div><div id="toast" role="status"></div>
+<script src="../config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const C=window.APP_CONFIG||{},$=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let sb,tab='profil',filter='all',editing=null;
+function toast(m,e){const t=$('#toast');t.textContent=m;t.className=e?'on err':'on';clearTimeout(toast.t);toast.t=setTimeout(()=>t.className='',4000)}
+async function q(p){const r=await p;if(r.error)throw r.error;return r.data}
+async function run(f){try{await f()}catch(e){console.error(e);toast(e.message||'Terjadi kesalahan',1)}}
+const pub=p=>sb.storage.from('public-media').getPublicUrl(p).data.publicUrl;
+const fmt=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.round((n||0)/1024)+' KB';
+const nul=v=>v===''||v==null?null:v;
+
+async function start(){
+ if(!C.SUPABASE_URL||!C.SUPABASE_PUBLISHABLE_KEY){app.innerHTML='<div class="box">Isi <b>public/config.js</b> dengan URL dan publishable key project Supabase milik klien.</div>';return}
+ sb=sb||supabase.createClient(C.SUPABASE_URL,C.SUPABASE_PUBLISHABLE_KEY);
+ sb.auth.onAuthStateChange(e=>{if(e==='SIGNED_OUT')login()});
+ const {data:{session}}=await sb.auth.getSession();
+ if(!session)return login();
+ const {data:ok,error}=await sb.rpc('is_admin');
+ if(error||!ok)return app.innerHTML='<div class="box"><h2>Akses ditolak</h2><p>Akun ini bukan administrator.</p><button id="lo">Keluar</button></div>',$('#lo').onclick=()=>sb.auth.signOut();
+ shell()}
+function login(){app.innerHTML=`<div class="box" style="max-width:420px;margin:3rem auto"><h1>Admin Login</h1><form id="lf"><label>Email<input name="e" type="email" required autocomplete="username"></label><label>Password<input name="p" type="password" required autocomplete="current-password"></label><p><button class="b p">Masuk</button> <button type="button" id="fg">Lupa password</button></p></form></div>`;
+ $('#lf').onsubmit=ev=>{ev.preventDefault();run(async()=>{const f=new FormData(ev.target);await q(sb.auth.signInWithPassword({email:f.get('e'),password:f.get('p')}));start()})};
+ $('#fg').onclick=()=>run(async()=>{const e=$('#lf').e.value;if(!e)return toast('Isi email dulu',1);await q(sb.auth.resetPasswordForEmail(e,{redirectTo:location.href}));toast('Tautan reset dikirim jika email terdaftar')})}
+function shell(){app.innerHTML=`<header><h1>Admin</h1>${[['profil','Profil'],['kategori','Kategori'],['kasus','Kasus'],['media','Media']].map(t=>`<button class="tab" data-tab="${t[0]}">${t[1]}</button>`).join('')}<a class="b" href="../" style="margin-left:auto;text-decoration:none">Lihat web</a><button id="lo">Keluar</button></header><main id="main"></main>`;
+ document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;editing=null;show()});$('#lo').onclick=()=>sb.auth.signOut();show()}
+function show(){$('#main').onclick=null;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));run({profil:tProfil,kategori:tKat,kasus:tKasus,media:tMedia}[tab])}
+
+// ---- upload: validasi, kompres, hapus metadata (EXIF/GPS) lewat canvas ----
+async function upload(file,folder){
+ if(file.size>10485760)throw new Error('File melebihi 10 MB');
+ const pdf=file.type==='application/pdf';let blob=file,ext='pdf',w=null,h=null,mime='application/pdf';
+ if(pdf){const s=new TextDecoder().decode(await file.slice(0,4).arrayBuffer());if(s!=='%PDF')throw new Error('Isi file bukan PDF valid')}
+ else{if(!/^image\/(jpeg|png|webp)$/.test(file.type))throw new Error('Hanya JPG, PNG, WEBP, atau PDF');
+  const bmp=await createImageBitmap(file).catch(()=>{throw new Error('Isi file bukan gambar valid')});
+  const k=Math.min(1,1600/Math.max(bmp.width,bmp.height));w=Math.round(bmp.width*k);h=Math.round(bmp.height*k);
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(bmp,0,0,w,h);
+  blob=await new Promise(r=>cv.toBlob(r,'image/webp',.9));ext='webp';mime='image/webp'}
+ const path=`${folder}/${crypto.randomUUID()}.${ext}`;
+ await q(sb.storage.from('public-media').upload(path,blob,{contentType:mime,cacheControl:'31536000',upsert:false}));
+ try{return (await q(sb.from('media_assets').insert({bucket:'public-media',path,kind:pdf?'pdf':'image',mime_type:mime,size_bytes:blob.size,width:w,height:h}).select().single()))}
+ catch(e){await sb.storage.from('public-media').remove([path]);throw e}}
+
+// ---- PROFIL ----
+async function tProfil(){const p=(await q(sb.from('profiles').select('*').eq('id',1).maybeSingle()))||{};
+ const f=(k,l,ta)=>`<label>${l}${ta?`<textarea name="${k}" rows="4">${esc(p[k])}</textarea>`:`<input name="${k}" value="${esc(p[k])}">`}</label>`;
+ $('#main').innerHTML=`<h2>Profil</h2><form id="pf"><div class="grid2">${f('name','Nama')}${f('title_id','Gelar/judul (ID)')}${f('title_en','Title (EN)')}${f('location','Lokasi')}${f('email','Email')}${f('whatsapp','WhatsApp')}${f('instagram','Instagram')}${f('linkedin','LinkedIn')}</div>${f('bio_id','Biografi (ID)',1)}${f('bio_en','Biography (EN)',1)}<p><button class="b p">Simpan</button></p></form>
+ <h2>Foto profil</h2>${p.photo_path?`<img class="th" src="${esc(pub(p.photo_path))}" alt="Foto profil">`:'<p class="mute">Belum ada foto.</p>'}<label>Ganti foto<input type="file" id="ph" accept="image/jpeg,image/png,image/webp"></label>`;
+ $('#pf').onsubmit=ev=>{ev.preventDefault();run(async()=>{const o=Object.fromEntries(new FormData(ev.target));for(const k in o)o[k]=nul(o[k]);o.id=1;await q(sb.from('profiles').upsert(o));toast('Profil tersimpan')})};
+ $('#ph').onchange=ev=>run(async()=>{const m=await upload(ev.target.files[0],'profile');await q(sb.from('profiles').upsert({id:1,name:p.name||'Nama',photo_path:m.path}));toast('Foto diganti');tProfil()})}
+
+// ---- KATEGORI ----
+async function tKat(){const cats=await q(sb.from('dental_categories').select('*').order('sort_order'));
+ const cnt={};(await q(sb.from('clinical_cases').select('category_id').neq('status','trash'))).forEach(c=>cnt[c.category_id]=(cnt[c.category_id]||0)+1);
+ $('#main').innerHTML=`<h2>Kategori</h2>${cats.map(c=>`<div class="row" data-id="${c.id}"><input class="g" data-k="name_id" value="${esc(c.name_id)}" aria-label="Nama ID"><input class="g" data-k="name_en" value="${esc(c.name_en)}" aria-label="Name EN"><input data-k="sort_order" type="number" value="${c.sort_order}" style="width:70px" aria-label="Urutan"><label style="margin:0"><input type="checkbox" data-k="is_visible" ${c.is_visible?'checked':''}> tampil</label><span class="mute">${cnt[c.id]||0} kasus</span><button class="b p" data-act="save">Simpan</button><select data-mv aria-label="Pindahkan kasus ke"><option value="">pindahkan kasus ke…</option>${cats.filter(x=>x.id!==c.id).map(x=>`<option value="${x.id}">${esc(x.name_id)}</option>`).join('')}</select><button class="b d" data-act="del">Hapus</button></div>`).join('')}
+ <h2>Tambah kategori</h2><form id="nk" class="row"><input class="g" name="name_id" placeholder="Nama (ID)" required><input class="g" name="name_en" placeholder="Name (EN)" required><button class="b p">Tambah</button></form>`;
+ $('#nk').onsubmit=ev=>{ev.preventDefault();run(async()=>{const o=Object.fromEntries(new FormData(ev.target));o.slug=o.name_en.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+Math.random().toString(36).slice(2,5);o.sort_order=cats.length+1;await q(sb.from('dental_categories').insert(o));toast('Kategori ditambah');tKat()})};
+ document.querySelectorAll('.row[data-id]').forEach(r=>r.onclick=ev=>{const a=ev.target.dataset.act;if(!a)return;run(async()=>{const id=r.dataset.id;
+  if(a==='save'){const o={};r.querySelectorAll('[data-k]').forEach(i=>o[i.dataset.k]=i.type==='checkbox'?i.checked:i.type==='number'?+i.value:i.value);await q(sb.from('dental_categories').update(o).eq('id',id));toast('Tersimpan')}
+  if(a==='del'){const mv=r.querySelector('[data-mv]').value,n=cnt[id]||0;if(n&&!mv)return toast('Kategori berisi '+n+' kasus. Pilih kategori tujuan dulu.',1);
+   if(!confirm('Hapus kategori ini?'+(n?' '+n+' kasus akan dipindahkan.':'')))return;
+   if(n)await q(sb.from('clinical_cases').update({category_id:mv}).eq('category_id',id));
+   await q(sb.from('dental_categories').delete().eq('id',id));toast('Kategori dihapus');tKat()}})})}
+
+// ---- KASUS ----
+async function tKasus(){if(editing!==null)return formKasus();
+ let qy=sb.from('clinical_cases').select('id,title_id,status,is_featured,updated_at,dental_categories(name_id)').order('updated_at',{ascending:false});
+ qy=filter==='all'?qy.neq('status','trash'):qy.eq('status',filter);const rows=await q(qy);
+ $('#main').innerHTML=`<h2>Kasus Klinis</h2><p><button class="b p" data-act="new">+ Tambah kasus</button> <select id="fl" style="width:auto">${['all','draft','published','archived','trash'].map(s=>`<option value="${s}" ${s===filter?'selected':''}>${s==='all'?'semua (tanpa trash)':s}</option>`).join('')}</select></p>
+ ${rows.map(r=>`<div class="row" data-id="${r.id}"><span class="g"><b>${esc(r.title_id)}</b><br><span class="mute">${esc(r.dental_categories?.name_id||'tanpa kategori')} · ${r.status}${r.is_featured?' · featured':''}</span></span>${r.status==='trash'?'<button class="b" data-act="restore">Pulihkan</button><button class="b d" data-act="purge">Hapus permanen</button>':'<button class="b" data-act="edit">Edit</button><button class="b d" data-act="trash">Hapus</button>'}</div>`).join('')||'<p class="mute">Belum ada kasus.</p>'}`;
+ $('#fl').onchange=e=>{filter=e.target.value;tKasus()};
+ $('#main').onclick=ev=>{const a=ev.target.dataset.act;if(!a)return;const id=ev.target.closest('.row')?.dataset.id;run(async()=>{
+  if(a==='new'){editing='';return tKasus()}if(a==='edit'){editing=id;return tKasus()}
+  if(a==='trash'){if(!confirm('Pindahkan ke Trash?'))return;await q(sb.from('clinical_cases').update({status:'trash',deleted_at:new Date().toISOString(),is_featured:false}).eq('id',id))}
+  if(a==='restore')await q(sb.from('clinical_cases').update({status:'draft',deleted_at:null}).eq('id',id));
+  if(a==='purge'){if(!confirm('Hapus PERMANEN kasus ini? Tidak bisa dibatalkan. File foto tetap ada di Media sampai dihapus di sana.'))return;await q(sb.from('clinical_cases').delete().eq('id',id))}
+  toast('Selesai');tKasus()})}}
+async function formKasus(){const cats=await q(sb.from('dental_categories').select('id,name_id').order('sort_order'));
+ const c=editing?await q(sb.from('clinical_cases').select('*').eq('id',editing).single()):{status:'draft'};
+ const cm=editing?await q(sb.from('case_media').select('id,role,media_assets(id,path)').eq('case_id',editing).order('sort_order')):[];
+ const f=(k,l,ta,t)=>`<label>${l}${ta?`<textarea name="${k}" rows="3">${esc(c[k])}</textarea>`:`<input name="${k}" type="${t||'text'}" value="${esc(c[k])}">`}</label>`;
+ $('#main').innerHTML=`<h2>${editing?'Edit':'Tambah'} kasus</h2><form id="kf"><div class="grid2">${f('title_id','Judul (ID)*')}${f('title_en','Title (EN)')}<label>Kategori<select name="category_id"><option value="">—</option>${cats.map(x=>`<option value="${x.id}" ${x.id===c.category_id?'selected':''}>${esc(x.name_id)}</option>`).join('')}</select></label>${f('tooth_number','Nomor gigi (FDI)')}${f('case_date','Tanggal kasus',0,'date')}<label>Status<select name="status">${['draft','published','archived'].map(s=>`<option ${s===c.status?'selected':''}>${s}</option>`).join('')}</select></label>${f('feature_order','Urutan featured',0,'number')}</div>
+ ${f('short_desc_id','Deskripsi singkat (ID)',1)}${f('short_desc_en','Short description (EN)',1)}${f('full_desc_id','Deskripsi lengkap (ID)',1)}${f('full_desc_en','Full description (EN)',1)}
+ <label><input type="checkbox" name="is_featured" ${c.is_featured?'checked':''}> Tampilkan di Home (featured)</label>
+ <label><input type="checkbox" name="publish_confirmed" ${c.publish_confirmed?'checked':''}> Saya menyatakan memiliki dasar dan persetujuan publikasi, dan tidak ada identitas pasien yang tampil.</label>
+ <h2>Foto</h2><div>${cm.map(m=>`<span class="thw"><img class="th" src="${esc(pub(m.media_assets.path))}" alt="${m.role}"><button type="button" class="b d" data-rm="${m.id}" style="position:absolute;top:0;right:0;min-height:28px;padding:0 .4rem">x</button><br><span class="mute">${m.role}</span></span>`).join('')||'<span class="mute">Belum ada foto.</span>'}</div>
+ <div class="grid2"><label>Cover<input type="file" name="f_cover" accept="image/*"></label><label>Before<input type="file" name="f_before" accept="image/*"></label><label>After<input type="file" name="f_after" accept="image/*"></label><label>Galeri (boleh banyak)<input type="file" name="f_gallery" accept="image/*" multiple></label></div>
+ <p><button class="b p">Simpan</button> <button type="button" id="cx">Batal</button></p></form>`;
+ $('#cx').onclick=()=>{editing=null;tKasus()};
+ document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>run(async()=>{if(!confirm('Lepas foto ini dari kasus?'))return;await q(sb.from('case_media').delete().eq('id',b.dataset.rm));formKasus()}));
+ $('#kf').onsubmit=ev=>{ev.preventDefault();run(async()=>{const fd=new FormData(ev.target),o={};
+  ['title_id','title_en','category_id','tooth_number','case_date','status','feature_order','short_desc_id','short_desc_en','full_desc_id','full_desc_en'].forEach(k=>o[k]=nul(fd.get(k)));
+  o.is_featured=fd.has('is_featured');o.publish_confirmed=fd.has('publish_confirmed');if(o.feature_order!=null)o.feature_order=+o.feature_order;
+  if(!o.title_id)throw new Error('Judul wajib diisi');
+  if(o.status==='published'&&!o.publish_confirmed)throw new Error('Centang pernyataan persetujuan publikasi sebelum memublikasikan');
+  let id=editing;if(id)await q(sb.from('clinical_cases').update(o).eq('id',id));
+  else{o.slug=(o.title_id.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,50)||'kasus')+'-'+Math.random().toString(36).slice(2,7);id=(await q(sb.from('clinical_cases').insert(o).select('id').single())).id}
+  for(const [role,key] of [['cover','f_cover'],['before','f_before'],['after','f_after'],['gallery','f_gallery']])
+   for(const file of fd.getAll(key)){if(!file||!file.size)continue;const m=await upload(file,'cases');
+    await q(sb.from('case_media').insert({case_id:id,media_id:m.id,role}));if(role==='cover')await q(sb.from('clinical_cases').update({cover_media_id:m.id}).eq('id',id))}
+  toast('Kasus tersimpan');editing=null;tKasus()})}}
+
+// ---- MEDIA ----
+async function tMedia(){const [ms,cm,cs,pf]=await Promise.all([q(sb.from('media_assets').select('*').order('created_at',{ascending:false})),q(sb.from('case_media').select('media_id')),q(sb.from('clinical_cases').select('cover_media_id')),q(sb.from('profiles').select('photo_path'))]);
+ const used=new Set([...cm.map(x=>x.media_id),...cs.map(x=>x.cover_media_id)]),pp=new Set(pf.map(x=>x.photo_path));
+ const inUse=m=>used.has(m.id)||pp.has(m.path),live=ms.filter(m=>!m.deleted_at),total=live.reduce((a,m)=>a+(m.size_bytes||0),0);
+ $('#main').innerHTML=`<h2>Media</h2><p class="mute">${live.length} file · ${fmt(total)} tercatat di database (angka kuota paket Supabase tidak diketahui dari sini; cek di dashboard Supabase).</p><label>Unggah gambar atau PDF<input type="file" id="up" accept="image/jpeg,image/png,image/webp,application/pdf" multiple></label>
+ ${ms.map(m=>`<div class="row" data-id="${m.id}">${m.kind==='image'?`<img class="th" src="${esc(pub(m.path))}" alt="" loading="lazy">`:'<b>PDF</b>'}<span class="g">${esc(m.path)}<br><span class="mute">${fmt(m.size_bytes)} · ${new Date(m.created_at).toLocaleDateString('id-ID')} · ${inUse(m)?'dipakai':'tidak dipakai'}${m.deleted_at?' · di trash':''}</span></span>${m.deleted_at?'<button class="b" data-act="restore">Pulihkan</button>':'<button class="b" data-act="trash">Trash</button>'}<button class="b d" data-act="purge">Hapus permanen</button></div>`).join('')}`;
+ $('#up').onchange=ev=>run(async()=>{for(const f of ev.target.files)await upload(f,f.type==='application/pdf'?'docs':'library');toast('Unggah selesai');tMedia()});
+ $('#main').onclick=ev=>{const a=ev.target.dataset.act,r=ev.target.closest('.row');if(!a||!r)return;const id=r.dataset.id,m=ms.find(x=>x.id===id);run(async()=>{
+  if(a==='trash')await q(sb.from('media_assets').update({deleted_at:new Date().toISOString()}).eq('id',id));
+  if(a==='restore')await q(sb.from('media_assets').update({deleted_at:null}).eq('id',id));
+  if(a==='purge'){if(inUse(m))throw new Error('File masih dipakai oleh kasus atau profil. Lepas dulu dari sana.');if(!confirm('Hapus permanen file ini?'))return;
+   await q(sb.from('media_assets').delete().eq('id',id));const {error}=await sb.storage.from(m.bucket).remove([m.path]);if(error)toast('Data terhapus, tetapi file di storage gagal dihapus: '+error.message,1)}
+  tMedia()})}}
+start();
+</script></body></html>
