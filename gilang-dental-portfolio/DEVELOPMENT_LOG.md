@@ -17,6 +17,7 @@
 - Info singkat di bawah biografi (profiles.facts, migrasi 0004): Almamater dan Pengalaman Klinis, ID/EN, dapat diedit/ditambah/dihapus di tab Profil (maks 6). Diuji 1000px dan 390px.
 - Ikon garis neon (SVG, bukan logo resmi) di tombol WhatsApp (chat + gagang telepon) dan Email (amplop); WhatsApp dibuka di tab baru. Baris tombol aksi dibungkus flex agar sejajar dan berjarak (sebelumnya tidak sejajar dan menempel di HP).
 - Transisi antar halaman: overlay neon (tang mencabut gigi, kilatan, bar progres) ~0,8 dtk, fade masuk/keluar, halaman berganti saat overlay menutup. Tidak berjalan saat load pertama; dimatikan untuk prefers-reduced-motion; klik beruntun aman (timer di-reset). Diuji frame per frame di Chromium headless, tema malam/siang.
+- Logo diganti: GJ heksagon -> huruf G dan J yang membentuk gigi (G cyan/--n3, J --accent, bayangan offset --n2, kilau --n1 berkedip). Mengikuti tema gelap/terang lewat variabel CSS. favicon.svg, favicon-32.png, apple-touch-icon.png, icon-512.png dan logo di og.jpg diperbarui. Diuji header 1100px dan 390px, tema malam/siang.
 ## Known issues
 - Foto kasus lama (diunggah sebelum migrasi 0003) masih di public-media dan bisa dibuka lewat URL langsung bila path diketahui. Foto CV PDF dan foto profil memang publik.
 - Signed URL yang sudah dibagikan tetap berlaku sampai kedaluwarsa (maks 6 jam) walau kasus di-unpublish.
