@@ -21,7 +21,9 @@
 - Foto profil di Home dibuat close up: dibungkus .pwrap/.pfr (overflow hidden), foto bawaan diganti foto close up baru (480x600), img .pimg object-fit cover tanpa zoom (foto profil di Admin sebaiknya sudah dipotong close up 4:5), kolom foto desktop 240px, HP maks 220px, stiker "drg." miring di pojok kiri bawah. Diuji 1100px dan 390px.
 - Tombol Admin di footer dihapus. Akses admin kini tersembunyi: logo GJ di kiri bawah footer adalah tautan ke /admin/ (tanpa tanda visual, kursor biasa, aria-label "Admin"). /admin/ tetap dilindungi login. Diuji klik di 390px.
 - Halaman login admin: tombol "Kembali ke website" (ke ../), kartu login brutalis (border 3px, bayangan magenta, logo GJ gigi), ornamen gigi neon bergerak di latar (hanya saat mode login, body.lg; dimatikan untuk prefers-reduced-motion). Diuji 1100px dan 390px.
+- Statistik di panel admin (migrasi 0005): kartu penyimpanan file (% dari 1 GB paket Free, ukuran, jumlah file, sisa; plus database dari 500 MB) dan pengunjung (hari ini, 7 hari, 30 hari, total). Pengunjung = id acak per browser (localStorage gjv) dicatat sekali per hari lewat RPC track_visit; tabel site_visits tanpa policy (hanya lewat fungsi); admin_stats() hanya untuk is_admin(). Browser yang pernah membuka panel admin (localStorage gja) tidak dihitung. Diuji: anon ditolak admin_stats dan tidak bisa membaca site_visits; panggilan ganda di hari yang sama tetap 1 baris; tampilan 1100px dan 390px.
 ## Known issues
+- Penghitung pengunjung bisa digelembungkan oleh orang yang sengaja memanggil RPC track_visit dengan id acak; cukup untuk statistik kasar.
 - Foto kasus lama (diunggah sebelum migrasi 0003) masih di public-media dan bisa dibuka lewat URL langsung bila path diketahui. Foto CV PDF dan foto profil memang publik.
 - Signed URL yang sudah dibagikan tetap berlaku sampai kedaluwarsa (maks 6 jam) walau kasus di-unpublish.
 - Advisor: is_published_media() dapat dipanggil anon (disengaja; hanya mengembalikan boolean).

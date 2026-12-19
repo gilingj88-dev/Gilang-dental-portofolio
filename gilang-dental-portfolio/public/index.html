@@ -235,6 +235,7 @@ function esc(s){var d=document.createElement("div");d.textContent=s;return d.inn
 var $=function(s){return document.querySelector(s)};
 var CFG=window.APP_CONFIG||{},SB=null,SIGNED={},CATS=[],CASES=[],PROFILE=null,CVDB=[],CVPDF={},cat="",LOADED=false,FAILED=false;
 try{if(CFG.SUPABASE_URL&&CFG.SUPABASE_PUBLISHABLE_KEY&&window.supabase)SB=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:false}})}catch(e){}
+try{if(SB&&!localStorage.getItem("gja")&&window.crypto&&crypto.randomUUID){var vid=localStorage.getItem("gjv");if(!vid){vid=crypto.randomUUID();localStorage.setItem("gjv",vid)}var vd=new Date().toLocaleDateString("en-CA");if(localStorage.getItem("gjvd")!==vd){SB.rpc("track_visit",{v:vid}).then(function(r){if(!r.error)localStorage.setItem("gjvd",vd)})}}}catch(e){}
 function pick(o,k){return (o&&(o[k+"_"+L]||o[k+"_id"]||o[k+"_en"]))||""}
 function pubUrl(p){return SB&&p?SB.storage.from("public-media").getPublicUrl(p).data.publicUrl:""}
 function catName(id){for(var i=0;i<CATS.length;i++)if(CATS[i].id===id)return pick(CATS[i],"name");return ""}
