@@ -172,7 +172,7 @@ footer .logo{width:40px;height:40px}
 .gal{display:grid;gap:.6rem;margin:1rem 0}.gal figure{margin:0}.gal img{height:auto;border:3px solid var(--line)}.gal figcaption{font-size:.8rem;color:var(--mute);margin-top:.25rem}
 .empty{border:2px dashed var(--line);padding:1rem;color:var(--mute)}
 </style>
-<style>.hero{grid-template-columns:240px 1fr}.pwrap{position:relative;width:100%}.pfr{aspect-ratio:4/5;overflow:hidden;border:3px solid var(--line);box-shadow:6px 6px 0 var(--n3);background:var(--surface)}.pimg{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 30%}.ptag{position:absolute;left:-10px;bottom:18px;background:var(--accent);color:var(--accent-ink);border:3px solid var(--line);box-shadow:4px 4px 0 var(--n2);font:700 .9rem var(--font);text-transform:uppercase;letter-spacing:.08em;padding:.2rem .6rem;transform:rotate(-4deg)}@media(max-width:640px){.hero{grid-template-columns:1fr}.pwrap{max-width:220px}}</style>
+<style>.hero{grid-template-columns:240px 1fr}.pwrap{position:relative;width:100%}.pfr{aspect-ratio:4/5;overflow:hidden;border:3px solid var(--line);box-shadow:6px 6px 0 var(--n3);background:var(--surface)}.pimg{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 30%}.ptag{position:absolute;left:-10px;bottom:18px;background:var(--accent);color:var(--accent-ink);border:3px solid var(--line);box-shadow:4px 4px 0 var(--n2);font:700 .9rem var(--font);text-transform:uppercase;letter-spacing:.08em;padding:.2rem .6rem;transform:rotate(-4deg)}.flogo{display:block;cursor:default;-webkit-tap-highlight-color:transparent;outline-offset:3px}@media(max-width:640px){.hero{grid-template-columns:1fr}.pwrap{max-width:220px}}</style>
 </head>
 <body>
 <div class="orn" aria-hidden="true">
@@ -211,8 +211,7 @@ footer .logo{width:40px;height:40px}
 </section>
 </main>
 
-<footer><svg class="logo" viewBox="-4 -4 108 108" aria-hidden="true"><use href="#gj"/></svg><span>drg. Gilang Juliansyah Saputra · © 2026</span>
-<span class="sp"><a class="chip" href="admin/" rel="nofollow">Admin</a></span></footer>
+<footer><a class="flogo" href="admin/" rel="nofollow" aria-label="Admin"><svg class="logo" viewBox="-4 -4 108 108" aria-hidden="true"><use href="#gj"/></svg></a><span>drg. Gilang Juliansyah Saputra · © 2026</span></footer>
 
 <dialog id="dlg" aria-labelledby="dt"><button class="chip x" id="close" aria-label="Tutup">Tutup</button>
 <h3 id="dt"></h3><p class="mute" id="dm"></p><div id="db"></div><p id="dd"></p></dialog>
