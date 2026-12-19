@@ -1,6 +1,6 @@
 # Project Context
 - Klien: drg. Gilang Juliansyah Saputra (Sukabumi, Jawa Barat). Infrastruktur terpisah dari klien lain.
-- Desain: dark brutalism, neon (lime/magenta/cyan), ornamen gigi bergerak, logo GJ heksagon (SVG inline).
+- Desain: dark brutalism, neon (lime/magenta/cyan), ornamen gigi bergerak, logo GJ berbentuk gigi (G = sisi kiri gigi, J = sisi kanan; SVG inline).
 - Stack saat ini: HTML/CSS/JS statis + Supabase (Postgres, Auth, Storage) + rencana hosting Vercel milik klien.
 - Supabase: project "Gilang Dental Portofolio", ref ijccdxqsajzzqnfqxwqx, region eu-west-1.
 - Bahasa: ID dan EN, tombol di footer, pilihan disimpan di localStorage.
