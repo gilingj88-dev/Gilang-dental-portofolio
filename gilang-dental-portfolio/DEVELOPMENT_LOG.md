@@ -19,6 +19,7 @@
 - Transisi antar halaman: overlay neon (tang mencabut gigi, kilatan, bar progres) ~0,8 dtk, fade masuk/keluar, halaman berganti saat overlay menutup. Tidak berjalan saat load pertama; dimatikan untuk prefers-reduced-motion; klik beruntun aman (timer di-reset). Diuji frame per frame di Chromium headless, tema malam/siang.
 - Logo diganti: GJ heksagon -> huruf G dan J yang membentuk gigi (G cyan/--n3, J --accent, bayangan offset --n2, kilau --n1 berkedip). Mengikuti tema gelap/terang lewat variabel CSS. favicon.svg, favicon-32.png, apple-touch-icon.png, icon-512.png dan logo di og.jpg diperbarui. Diuji header 1100px dan 390px, tema malam/siang.
 - Foto profil di Home dibuat close up: dibungkus .pwrap/.pfr (overflow hidden), foto bawaan diganti foto close up baru (480x600), img .pimg object-fit cover tanpa zoom (foto profil di Admin sebaiknya sudah dipotong close up 4:5), kolom foto desktop 240px, HP maks 220px, stiker "drg." miring di pojok kiri bawah. Diuji 1100px dan 390px.
+- Tombol Admin di footer dihapus. Akses admin kini tersembunyi: logo GJ di kiri bawah footer adalah tautan ke /admin/ (tanpa tanda visual, kursor biasa, aria-label "Admin"). /admin/ tetap dilindungi login. Diuji klik di 390px.
 ## Known issues
 - Foto kasus lama (diunggah sebelum migrasi 0003) masih di public-media dan bisa dibuka lewat URL langsung bila path diketahui. Foto CV PDF dan foto profil memang publik.
 - Signed URL yang sudah dibagikan tetap berlaku sampai kedaluwarsa (maks 6 jam) walau kasus di-unpublish.
